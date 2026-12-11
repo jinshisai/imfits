@@ -362,6 +362,7 @@ class Imfits():
         self.delv = self.vaxis[1] - self.vaxis[0]
         if self.ifpv:
             self.data = self.data[:,::-1]
+            self.axes[1]  = self.vaxis
         else:
             if self.naxis == 3:
                 self.data = self.data[::-1,:,:]
@@ -371,6 +372,7 @@ class Imfits():
                 print('ERROR\tflip_vaxis: NAXIS must be 3 or 4.')
                 print('ERROR\tflip_vaxis: Check axes of the input fits file.')
                 return 0
+            self.axes[2]  = self.vaxis
 
 
     def read_casa_multibeam(self,
