@@ -1175,6 +1175,7 @@ class Imfits():
 
         # condition
         nchan = len(vaxis)
+        nchan_map = np.count_nonzero(~np.isnan(data), axis=0)
         print ('Calculate moments of an image.')
         print ('nchan: %i'%nchan)
         print ('Velocity range: %.4f--%.4f km/s'%(vaxis[0], vaxis[-1]))
@@ -1210,6 +1211,7 @@ class Imfits():
                 # Error propagation
                 # Equivalent to Eq. (2.3) of Belloche (2013)
                 sig_mom1 = sigma * delv * np.sqrt(sig_v2) / np.abs(mom0)  # error propagation
+                sig_mom1[nchan_map == 1] = np.nan  # no error if only a single channel is used
 
             if any([i == 1 for i in moments]):
                 out_moments.append(mom1)
