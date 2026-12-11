@@ -9,6 +9,8 @@ import matplotlib.pyplot as plt
 from matplotlib.path import Path
 from scipy.interpolate import griddata
 import scipy.ndimage
+from scipy.signal import convolve
+from astropy.io import fits
 
 from imfits import Imfits
 from imfits.mapunit import IbeamTOjpp, IcgsTObeam, IbeamTOjpp
@@ -50,14 +52,14 @@ def match_images(image, ref_image,):
 
     # interpolate
     if image.naxis == 2:
-        data_reg = griddata((xinp, yinp), image.data.reshape(image.data.size), 
+        data_reg = griddata((xinp, yinp), image.data.reshape(image.data.size),
         (xx_ref, yy_ref), method='cubic',rescale=True)
     elif image.naxis == 3:
         data_reg = np.array([ griddata((xinp, yinp), image.data[i,:,:].reshape(image.data[i,:,:].size), 
             (xx_ref, yy_ref), method='cubic',rescale=True) for i in range(image.nv) ])
     elif image.naxis == 4:
         data_reg = np.array([[ griddata((xinp, yinp), image.data[i, j,:,:].reshape(image.data[i, j,:,:].size), 
-            (xx_ref, yy_ref), method='cubic',rescale=True) 
+            (xx_ref, yy_ref), method='cubic',rescale=True)
         for j in range(image.nv) ] for i in range(image.ns) ])
 
     return data_reg
@@ -66,7 +68,7 @@ def match_images(image, ref_image,):
 
 def getflux(image, rms=None, aptype='circle',
     r=None, semimaj = None, semimin=None, pa=None,
-    istokes = 0, ivelocity=0, 
+    istokes = 0, ivelocity=0,
     inmode_data=False, dx=None, dy=None, beam=None, xx=None, yy=None, ):
     '''
     Get flux from an image.
@@ -86,7 +88,7 @@ def getflux(image, rms=None, aptype='circle',
     semimin : float
         Semi-minor axis of the elliptical aperture in arcsec.
     pa : float
-        Position angle of the elliptical aperture in degree, 
+        Position angle of the elliptical aperture in degree,
         measured from north toward east.
     inmode_data : bool
         If True, the input image is recognized as ndarray. Default False.
@@ -188,7 +190,7 @@ def getflux(image, rms=None, aptype='circle',
         return flux
 
 
-def get_contour_radius(image, 
+def get_contour_radius(image,
     rms, thr, showfig = True, savefig = False,
     outname = None):
     '''
@@ -308,7 +310,7 @@ def get_1Dprofile(image, pa, average_side=False):
     pa : float
         Position angle for the 1D cut.
     average_sides : bool
-        Take an average of profiles on 
+        Take an average of profiles on
         positive and negative sides, or not.
 
     Returns
@@ -371,8 +373,8 @@ def get_1Dprofile(image, pa, average_side=False):
         return x, y
 
 
-def radial_bin(image, pa = None, 
-    inc = None, step = 'Nyquist', 
+def radial_bin(image, pa = None,
+    inc = None, step = 'Nyquist',
     rmin = 0., rmax = None, delr = None,
     return_all = False,):
     '''
@@ -429,7 +431,7 @@ def radial_bin(image, pa = None,
 
 
 
-def cs_radial_profile(image, rms = None, pa = None, 
+def cs_radial_profile(image, rms = None, pa = None,
     inc = None, step = 'Nyquist', return_all = False, npa = 361,
     pa_min = -180., pa_max = 180., error_type = 'stat',
     istokes = None, ivelocity = None):
@@ -440,19 +442,19 @@ def cs_radial_profile(image, rms = None, pa = None,
     print('CAUTION\tplease use radial_profile.')
     print('CAUTION\tcs_radial_profile will be removed in future release.')
     return radial_profile(
-        image, rms = rms, pa = pa, 
+        image, rms = rms, pa = pa,
         inc = inc, step = step, return_all = return_all, npa = npa,
         pa_min = pa_min, pa_max = pa_max, error_type = error_type,
         istokes = istokes, ivelocity = ivelocity)
 
 
-def radial_profile(image, rms = None, pa = None, 
+def radial_profile(image, rms = None, pa = None,
     inc = None, step = 'Nyquist', return_all = False, npa = 361,
     pa_min = -180., pa_max = 180., error_type = 'stat',
     istokes = None, ivelocity = None):
     '''
     Calculate an azimuthally-averaged radial profile from an input image.
-    Sky deprojection can be applied assuming a thin disk 
+    Sky deprojection can be applied assuming a thin disk
     if position and inclination angles are given.
 
     Parameters
@@ -466,7 +468,7 @@ def radial_profile(image, rms = None, pa = None,
     inc : float, optional
         Inclination angle of the object. Used to deproject image.
     step : str or int
-        Sampling step in unit of pixel. 
+        Sampling step in unit of pixel.
         Default is Nyquist sampling.
     return_all : bool
         Return full results if true.
@@ -557,7 +559,7 @@ def imrotate(image, angle=0):
     image : Imfits object
         Input image.
     angle : float
-        Rotational Angle in deg. Anti-clockwise direction 
+        Rotational Angle in deg. Anti-clockwise direction
         will be positive (same as the position angle).
 
     Returns
@@ -614,9 +616,9 @@ def imrotate_2d(d, angle=0.):
     return newimage
 
 
-def gaussian_cube_fit(image, rms, 
+def gaussian_cube_fit(image, rms,
     sampling = 'Nyquist', isaxis = 0,
-    save_as_fits = False, outname = None, 
+    save_as_fits = False, outname = None,
     overwrite = True, nthr = 3):
     '''
     Fit cube with a Gaussian line profile function pixel by pixel.
@@ -647,7 +649,7 @@ def gaussian_cube_fit(image, rms,
     Returns
     -------
     pfit, e_pfit : ndarray
-        The optimized parameters and their fitting errors 
+        The optimized parameters and their fitting errors
         as 3D array in a shape of (3, ny, nx), where nx and ny are
         lengths of x and y axes of the input cube.
         The first axis is amplitude, centroid velocity and line width
@@ -691,18 +693,32 @@ def gaussian_cube_fit(image, rms,
     if save_as_fits:
         cube.data = pfit
         cube.nv = 3
+        cube.header['CTYPE3'] = 'Params'
+        cube.header['CRVAL3'] = 1.
+        cube.header['CRPIX3'] = 1.
+        cube.header['CDELT3'] = 1.
+        cube.header['CUNIT3'] = '       '
         if 'NAXIS4' in cube.header: del cube.header['NAXIS4']
-        cube.writeout(outname, overwrite = overwrite)
+        fits.writeto(outname, data = pfit, header = cube.header, overwrite = overwrite)
+        # cube.writeout(outname, header = cube.header, overwrite = overwrite,)
 
         cube.data = e_pfit
-        cube.writeout(outname.replace('.fits', '_err.fits'), overwrite = overwrite)
+        fits.writeto(
+            outname.replace('.fits', '_err.fits'),
+            data = pfit,
+            header = cube.header,
+            overwrite = overwrite)
+        # cube.writeout(
+        #     outname.replace('.fits', '_err.fits'),
+        #     header = cube.header,
+        #     overwrite = overwrite)
 
     return pfit, e_pfit
 
 
 
 def sky_deprojection(image, pa, inc,
-    inmode_data=False, xx=[], yy=[], 
+    inmode_data=False, xx=[], yy=[],
     method = 'linear', conserve_flux = True,
     istokes = None, ivelocity = None):
     '''
@@ -788,19 +804,19 @@ def sky_deprojection(image, pa, inc,
     print('Deprojecting image. Interpolation may take time.')
     if naxis == 2:
         data_reg = imrotate_2d(
-        griddata((xinp, yinp), data.reshape(data.size), 
-            (xx, yy), method=method,rescale=True), 
+        griddata((xinp, yinp), data.reshape(data.size),
+            (xx, yy), method=method,rescale=True),
         angle=-rotdeg)
     elif naxis == 3:
         data_reg = np.array([ imrotate_2d(
-            griddata((xinp, yinp), data[i,:,:].reshape(data[i,:,:].size), 
-                (xx, yy), method=method,rescale=True), 
+            griddata((xinp, yinp), data[i,:,:].reshape(data[i,:,:].size),
+                (xx, yy), method=method,rescale=True),
             angle=-rotdeg)
             for i in range(data.shape[0])])
     elif naxis == 4:
         data_reg = np.array([[ imrotate_2d(
-            griddata((xinp, yinp), data[i, j,:,:].reshape(data[i, j,:,:].size), 
-                (xx, yy), method=method,rescale=True), 
+            griddata((xinp, yinp), data[i, j,:,:].reshape(data[i, j,:,:].size),
+                (xx, yy), method=method,rescale=True),
             angle=-rotdeg)
             for j in range(data.shape[1]) ] for i in range(data.shape[0]) ])
     else:
@@ -830,7 +846,7 @@ def chi_lnfunc_G93(params, x, y, yerr):
 
 
 def lnfit2d(image, p0, rfit=None, dist=140.,
-    vaxis=0, saxis=0, sigma_axis = 1, sigma_map = None, 
+    vaxis=0, saxis=0, sigma_axis = 1, sigma_map = None,
     full_output = False):
     '''
     Fit a two-dimensional linear function to a map by the least square fitting.
@@ -868,7 +884,6 @@ def lnfit2d(image, p0, rfit=None, dist=140.,
     # radius
     rr = np.sqrt(xx*xx + yy*yy)
 
-
     # check data axes
     if naxis == 2:
         data = image.data.copy()
@@ -887,14 +902,11 @@ def lnfit2d(image, p0, rfit=None, dist=140.,
             It is allowed only to have 3 or 4 axes. Check the shape of the fits file.')
         return
 
-
     if full_output:
         _data = data.copy() # save
 
-
     if sigma_map is not None:
         sigma = sigma_map
-
 
     # Nyquist sampling
     R_beam2pix = np.pi/(4.*np.log(2.)) * bmaj * bmin \
@@ -917,7 +929,6 @@ def lnfit2d(image, p0, rfit=None, dist=140.,
         data = data[where_fit]
         xx   = xx[where_fit]
         yy   = yy[where_fit]
-
 
     # error
     if sigma is not None:
@@ -948,7 +959,7 @@ def lnfit2d(image, p0, rfit=None, dist=140.,
     # fitting
     popt, pcov = scipy.optimize.curve_fit(_lnfunc_G93, xdata, data, p0,
         sigma = sigma, absolute_sigma = absolute_sigma)
-    #res = scipy.optimize.leastsq(chi_lnfunc_G93, p0, 
+    #res = scipy.optimize.leastsq(chi_lnfunc_G93, p0,
     #    args = (xdata, data, sigma),
     #    full_output = True)
     #popt, pcov = res[0], res[1]
@@ -983,7 +994,7 @@ def lnfit2d(image, p0, rfit=None, dist=140.,
 
 
     # output image for check
-    #outname=None, 
+    #outname=None,
     '''outfig=True
     if outfig:
         xx = image.xx.copy() * 3600. # deg --> arcsec
@@ -1037,16 +1048,22 @@ def lnfit2d(image, p0, rfit=None, dist=140.,
         xx = image.xx.copy() * 3600. # deg --> arcsec
         yy = image.yy.copy() * 3600. # deg --> arcsec
         model = lnfunc_G93(xx,yy,*popt)
+
+        # mask
+        if rfit:
+            model[~where_fit] = np.nan
+            _data[~where_fit] = np.nan
+
         # residual
         residual = _data - model
-        return {'popt': popt, 'perr': perr, 
+
+        return {'popt': popt, 'perr': perr,
         'v0': v0, 'v0_err': v0_err,
         'vgrad': vgrad, 'vgrad_err': vgrad_err,
         'th_vgrad': th_vgrad, 'th_vgrad_err': th_vgrad_err,
-        'model': model, 'residual': residual}
+        'data_fit': _data, 'model': model, 'residual': residual}
     else:
         return v0, v0_err, vgrad, vgrad_err, th_vgrad, th_vgrad_err
-
 
 
 def gaussian2D(x, y, A, mx, my, sigx, sigy, pa=0, peak=True):
@@ -1099,11 +1116,11 @@ def rotate2d(x, y, angle, deg=True, coords=False):
     return xrot, yrot
 
 
-def regrid_image(self, 
+def regrid_image(self,
     xlim: list = [],
     ylim: list = [],
     vlim: list = [],
-    fits_tmp = None, check_fig = False, 
+    fits_tmp = None, check_fig = False,
     center_mode='onpixel'):
     '''
 
@@ -1127,12 +1144,12 @@ def regrid_image(self,
         delv = self.delv
 
     if center_mode == 'onpixel':
-        xc = np.concatenate([np.arange(0., xlim[1]-delx, -delx)[::-1], 
+        xc = np.concatenate([np.arange(0., xlim[1]-delx, -delx)[::-1],
             np.arange(delx, xlim[0]+delx, delx)])
         yc = np.concatenate([np.arange(-dely, ylim[0]-dely, -dely)[::-1],
             np.arange(0., ylim[1]+dely, dely)])
     elif center_mode == 'between':
-        xc = np.concatenate([np.arange(-delx*0.5, xlim[1]-delx, -delx)[::-1], 
+        xc = np.concatenate([np.arange(-delx*0.5, xlim[1]-delx, -delx)[::-1],
             np.arange(delx*0.5, xlim[0]+delx, delx)])
         yc = np.concatenate([np.arange(-dely*0.5, ylim[0]-dely, -dely)[::-1],
             np.arange(dely*0.5, ylim[1]+dely, dely)])
@@ -1158,15 +1175,15 @@ def regrid_image(self,
     # regrid
     print ('regriding...')
     if self.naxis == 2:
-        data_reg = griddata((xinp, yinp), self.data.reshape(self.data.size), (xx_new, yy_new), 
+        data_reg = griddata((xinp, yinp), self.data.reshape(self.data.size), (xx_new, yy_new),
             method='cubic',rescale=True)
     elif self.naxis == 3:
         channel_range = tqdm(range(self.nv))
-        data_reg = np.array([ griddata((xinp, yinp), data[i,:,:].reshape(dataxysize), (xx_tmp, yy_tmp), 
+        data_reg = np.array([ griddata((xinp, yinp), data[i,:,:].reshape(dataxysize), (xx_tmp, yy_tmp),
             method='cubic',rescale=True) for i in channel_range ])
     elif self.naxis == 4:
         channel_range = tqdm(range(self.nv))
-        data_reg = np.array([[ griddata((xinp, yinp), data[j,i,:,:].reshape(dataxysize), (xx_tmp, yy_tmp), 
+        data_reg = np.array([[ griddata((xinp, yinp), data[j,i,:,:].reshape(dataxysize), (xx_tmp, yy_tmp),
             method='cubic',rescale=True) for i in channel_range ] for j in range(self.ns)])
 
     return xc, yc, data_reg
@@ -1222,17 +1239,17 @@ def dropaxes(data, istokes=0, ivelocity=0):
         return 0
 
 
-def generate_noisemap(rms, image = None,):
+def generate_noisemap(image, rms):
     '''
     Generate a noise map. Currently, only Jy/beam unit is supported.
-    
+
     Parameters
     ----------
     rms : float
         rms noise of the noise map in Jy/beam.
     image : Imfits object
         Reference image.
-    
+
     Returns
     -------
     Noise map as ndarray in the same dimension as the input image.
@@ -1249,7 +1266,6 @@ def generate_noisemap(rms, image = None,):
 
 
     if beam is not None:
-        from scipy.signal import convolve
         bmaj, bmin, bpa = beam
         f_beamtojpp = IbeamTOjpp(1., bmaj/3600., bmin/3600., delx, dely)
 
@@ -1258,15 +1274,14 @@ def generate_noisemap(rms, image = None,):
         # scaling to add noise before convolution
         s_ang = np.pi / (4.*np.log(2.)) * bmaj * bmin / 3600. / 3600. # solid angle (deg^2)
         ratio = s_ang / np.abs(delx*dely) # pixels
-        rms = rms * np.sqrt(ratio * 2.) # 2 is a scale factor for fine tuning
-        #print (ratio)
+        rms = rms * np.sqrt(ratio * 2.) # Factor of 2 arises in a statistical consideration
 
         noise = np.random.normal(loc=0., scale=rms, size=(shape))
 
         sigx = 0.5*bmin/np.sqrt(2.*np.log(2.))/3600.            # in degree
         sigy = 0.5*bmaj/np.sqrt(2.*np.log(2.))/3600.            # in degree
         area = 1.
-        gaussbeam = gaussian2D(xx, yy, 
+        gaussbeam = gaussian2D(xx, yy,
             area, xx[yicent, xicent], yy[yicent, xicent], sigx, sigy, pa = bpa)
         gaussbeam /= np.sum(gaussbeam)
 
