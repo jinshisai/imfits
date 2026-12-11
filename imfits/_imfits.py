@@ -30,9 +30,9 @@ from . import iu
 
 class Imfits():
     '''
-    Read and store fits data and header information. 
-    Spatial coordinates, velocity and frequency are saved in units of degree, 
-    km/s, and Hz, respectively, by default. 
+    Read and store fits data and header information.
+    Spatial coordinates, velocity and frequency are saved in units of degree,
+    km/s, and Hz, respectively, by default.
     Beam FWHM and PA are saved in units of arcsec and degree, respectively.
 
     Parameters
@@ -44,19 +44,19 @@ class Imfits():
     frame : str or None, optional
         Coordinate frame, required if missing in the FITS header.
     equinox : str, optional
-        Equinox of the coordinate frame; used 
+        Equinox of the coordinate frame; used
         when the coordinate frame is Jxxxx and the equinox is missing in the header.
     axesorder : tuple
-        Order of axes if they need to be reordered. 
+        Order of axes if they need to be reordered.
         The new axis order is specified using original axis indices.
-        E.g., to swich the 2nd and 4th axes, use (0, 3, 2, 1). 
+        E.g., to swich the 2nd and 4th axes, use (0, 3, 2, 1).
         Indices start at 0.
     velocity : bool
         Convert frequency to velocity if True.
     flip_vaxis : bool
         Flip the velocity axis if it decreases with increasing index.
     beam_savetype : {'full', 'average', or 'single'}, optional
-        How to treat CASA multi-beam. See the read_casa_multibeam method 
+        How to treat CASA multi-beam. See the read_casa_multibeam method
         for more details.
     beam_index : int
         Index of multi-beam used when beam_savetype = 'single'.
@@ -65,9 +65,9 @@ class Imfits():
         Generate an empty Imfits object if True.
     '''
 
-    def __init__(self, infile, pv=False, 
-        frame=None, equinox='J2000', axesorder=(), 
-        velocity=True, flip_vaxis = True, 
+    def __init__(self, infile, pv=False,
+        frame=None, equinox='J2000', axesorder=(),
+        velocity=True, flip_vaxis = True,
         generate_empty_object = False,
         beam_savetype = 'full', beam_index = 0):
 
@@ -87,8 +87,8 @@ class Imfits():
             self.frame = None
             self.equinox = None
         else:
-            self.read_header(frame=frame, 
-                axesorder=axesorder, 
+            self.read_header(frame=frame,
+                axesorder=axesorder,
                 velocity=velocity, equinox=equinox,
                 beam_savetype = beam_savetype, beam_index = beam_index)
             self.get_coordinates()
@@ -133,7 +133,7 @@ class Imfits():
             self.equinox = None
 
 
-    def read_header(self, frame=None, 
+    def read_header(self, frame=None,
         velocity=True, axesorder=(), equinox='J2000',
         beam_savetype = 'full', beam_index = 0):
         '''
@@ -146,15 +146,15 @@ class Imfits():
         velocity : bool
             Convert frequency to velocity if True.
         axesorder : tuple, optional
-            Order of axes if they need to be reordered. 
+            Order of axes if they need to be reordered.
             The new axis order is specified using original axis indices.
-            E.g., to swich the 2nd and 4th axes, use (0, 3, 2, 1). 
+            E.g., to swich the 2nd and 4th axes, use (0, 3, 2, 1).
             Indices start at 0.
         equinox : str, optional
-            Equinox of the coordinate frame; used 
+            Equinox of the coordinate frame; used
             when the coordinate frame is Jxxxx and the equinox is missing in the header.
         beam_savetype : {'full', 'average', or 'single'}, optional
-            How to treat CASA multi-beam. See the read_casa_multibeam method 
+            How to treat CASA multi-beam. See the read_casa_multibeam method
             for more details.
         beam_index : int
             Index of multi-beam used when beam_savetype = 'single'.
@@ -174,7 +174,7 @@ class Imfits():
 
         naxis_i  = np.array([int(header['NAXIS'+str(i+1)]) for i in range(naxis)])
         label_i  = np.array([header['CTYPE'+str(i+1)] for i in range(naxis)])
-        refpix_i = np.array([int(header['CRPIX'+str(i+1)]) for i in range(naxis)])
+        refpix_i = np.array([float(header['CRPIX'+str(i+1)]) for i in range(naxis)])
         refval_i = np.array([header['CRVAL'+str(i+1)] for i in range(naxis)]) # degree
         self.naxis_i  = naxis_i
         self.label_i  = label_i
@@ -267,9 +267,9 @@ class Imfits():
         if len(axesorder) == 0:
             # auto re-ordering
             axes_keys = {
-            'RA---'+self.projection: 0, 
-            'DEC--'+self.projection: 1, 
-            'FREQ': 2, 
+            'RA---'+self.projection: 0,
+            'DEC--'+self.projection: 1,
+            'FREQ': 2,
             'STOKES': 3,}
             # if OFFSET, FREQ, STOKES axes are found
             if all([i in axes_keys.keys() for i in self.label_i]):
@@ -373,7 +373,7 @@ class Imfits():
                 return 0
 
 
-    def read_casa_multibeam(self, 
+    def read_casa_multibeam(self,
         savetype = 'full', index = 0):
         '''
         Read CASA Multibeam.
@@ -414,8 +414,6 @@ class Imfits():
         self.beam_savetype = savetype
 
 
-
-
     # Read fits file of Poistion-velocity (PV) diagram
     def read_pvfits(self, axesorder=()):
         '''
@@ -424,7 +422,7 @@ class Imfits():
         Parameters
         ----------
         axesorder : tuple
-            Reorder axes if given. The new axis order is specified 
+            Reorder axes if given. The new axis order is specified
             using original axis indices.
             E.g., to swich the 1st and 2nd axes, use (1, 0, 2). Indices start at 0.
         '''
@@ -656,9 +654,9 @@ class Imfits():
         #xx = xx*np.cos(np.radians(yy))
         # dec
         #yy = yy - ref_y
-        cc   = SkyCoord(ref_x, ref_y, frame=self.frame.lower(), 
+        cc   = SkyCoord(ref_x, ref_y, frame=self.frame.lower(),
             unit=(u.deg, u.deg), equinox=self.equinox)
-        grid = SkyCoord(self.xx_wcs, self.yy_wcs, frame=self.frame.lower(), 
+        grid = SkyCoord(self.xx_wcs, self.yy_wcs, frame=self.frame.lower(),
             unit=(u.deg,u.deg), equinox=self.equinox)
         xx, yy = cc.spherical_offsets_to(grid)
 
@@ -669,7 +667,7 @@ class Imfits():
         self.cc = np.array([ref_x, ref_y]) # coordinate center
 
 
-    def shift_coord_center(self, coord_center, 
+    def shift_coord_center(self, coord_center,
         interpolate=False, zero_center = True):
         '''
         Shift the coordinate center.
@@ -677,7 +675,7 @@ class Imfits():
         Parameters
         ---------
         coord_center : str
-            New map coordinate center, in format of '00h00m00.00s 00d00m00.00s', 
+            New map coordinate center, in format of '00h00m00.00s 00d00m00.00s',
             or 'hh:mm:ss.ss dd:mm:ss.ss'.
         regrid : bool
             Interpolate data into an organized grid if True.
@@ -685,10 +683,10 @@ class Imfits():
             Set the coordinate center at the central pixel rather the border of two central pixels.
         '''
         # ra, dec
-        cc = SkyCoord(self.cc[0], self.cc[1], frame=self.frame.lower(), 
+        cc = SkyCoord(self.cc[0], self.cc[1], frame=self.frame.lower(),
             unit=(u.deg, u.deg), equinox=self.equinox)
         c_ra, c_dec = coord_center.split(' ')
-        cc_new      = SkyCoord(c_ra, c_dec, frame=self.frame.lower(), 
+        cc_new      = SkyCoord(c_ra, c_dec, frame=self.frame.lower(),
             unit=(u.hour, u.deg), equinox=self.equinox)
         cra_deg     = cc_new.ra.degree               # in degree
         cdec_deg    = cc_new.dec.degree              # in degree
@@ -705,7 +703,7 @@ class Imfits():
         #alpha = (alpha - cra_deg)*np.cos(np.radians(delta))
         #delta = delta - cdec_deg
         # more exactly
-        grid = SkyCoord(self.xx_wcs, self.yy_wcs, frame=self.frame.lower(), 
+        grid = SkyCoord(self.xx_wcs, self.yy_wcs, frame=self.frame.lower(),
             unit=(u.deg, u.deg), equinox=self.equinox)
         # in offset
         grid_new = cc_new.spherical_offsets_to(grid)
@@ -727,14 +725,14 @@ class Imfits():
             xx_org, yy_org = np.meshgrid(x_org, y_org)
             print('interpolating... May take time.')
             if self.naxis == 2:
-                data_reg = griddata((xinp, yinp), self.data.reshape(self.data.size), 
+                data_reg = griddata((xinp, yinp), self.data.reshape(self.data.size),
                 (xx_org, yy_org), method='cubic',rescale=True)
             elif self.naxis == 3:
                 data_reg = np.array([ griddata((xinp, yinp), self.data[i,:,:].reshape(self.data[i,:,:].size), 
                     (xx_org, yy_org), method='cubic',rescale=True) for i in range(self.nv) ])
             elif self.naxis == 4:
                 data_reg = np.array([[ griddata((xinp, yinp), self.data[i, j,:,:].reshape(self.data[i, j,:,:].size), 
-                    (xx_org, yy_org), method='cubic',rescale=True) 
+                    (xx_org, yy_org), method='cubic',rescale=True)
                 for j in range(self.nv) ] for i in range(self.ns) ])
                 #print(data_reg.shape, self.data.shape)
             else:
@@ -745,7 +743,7 @@ class Imfits():
             self.data = data_reg
             # World coordinate
             wcs_new = cc_new.spherical_offsets_by(
-                astropy.coordinates.Angle(xx_org, unit = u.deg), 
+                astropy.coordinates.Angle(xx_org, unit = u.deg),
                 astropy.coordinates.Angle(yy_org, unit = u.deg))
             self.xx_wcs, self.yy_wcs = wcs_new.ra.degree, wcs_new.dec.degree
             #self.xx_wcs  += self.xx - xx_new.deg
@@ -800,7 +798,7 @@ class Imfits():
         return rms
     '''
 
-    def getrms_cube(self, vwindows=[[]], 
+    def getrms_cube(self, vwindows=[[]],
         radius=None, saxis=0, mask = None):
         '''
         Calculate rms using line free channels.
@@ -815,7 +813,7 @@ class Imfits():
         saxis : int
             Index of the Stokes axis.
         mask : ndarray
-            Flexible mask, defined with numpy.ndarray. The mask array is supposed to be 
+            Flexible mask, defined with numpy.ndarray. The mask array is supposed to be
             a bool array in the same shape of data.
         '''
         naxis = self.naxis
@@ -1033,25 +1031,25 @@ class Imfits():
         Parameters
         ----------
         coversion : {'IvtoTb', 'TbtoIv', 'IvtoTp', 'pas2topmb'}
-            Conversion to be applied. 
-            'IvtoTb' converts Iv in Jy/beam to Tb in K. 'TbtoIv' applys 
+            Conversion to be applied.
+            'IvtoTb' converts Iv in Jy/beam to Tb in K. 'TbtoIv' applys
             conversion the other way around. 'IvtoTp' converts
             Iv to T through the full Planck function without using
-            the Rayleigh-Jeans approximation. 
+            the Rayleigh-Jeans approximation.
             'pas2topmb' converts Jy/arcsec^2 to Jy/beam.
         '''
 
         if conversion == 'IvtoTb':
-            self.data = IvTOJT(self.data, self.restfreq, 
+            self.data = IvTOJT(self.data, self.restfreq,
                 self.beam[0]/3600, self.beam[1]/3600.)
         elif conversion == 'TbtoIv':
-            self.data = TbTOIv(self.data, self.restfreq, 
+            self.data = TbTOIv(self.data, self.restfreq,
                 self.beam[0]/3600, self.beam[1]/3600.)
         elif conversion == 'pas2topbm':
-            self.data = pas2TOpbm(self.data, self.delx, 
+            self.data = pas2TOpbm(self.data, self.delx,
                 self.dely, self.beam[0]/3600., self.beam[1]/3600.)
         elif conversion == 'IvtoTp':
-            self.data = IvTOTex(self.data, self.restfreq, 
+            self.data = IvTOTex(self.data, self.restfreq,
                 self.beam[0]/3600, self.beam[1]/3600.)
         else:
             print ('ERROR\tconvert_units: \
@@ -1092,9 +1090,9 @@ class Imfits():
             self.vectors.ANG += 90. # rotate by 90 degree
 
         # offset from center
-        cc = SkyCoord(*self.cc, frame=self.frame.lower(), 
+        cc = SkyCoord(*self.cc, frame=self.frame.lower(),
             unit=(u.deg, u.deg), equinox=self.equinox)
-        pcoord = SkyCoord(self.vectors.RA.values, self.vectors.DEC.values, 
+        pcoord = SkyCoord(self.vectors.RA.values, self.vectors.DEC.values,
             frame=self.frame.lower(), unit=(u.hour, u.degree), equinox=self.equinox)
         pa_offset  = cc.position_angle(pcoord)
         sep_offset = cc.separation(pcoord)
@@ -1105,8 +1103,16 @@ class Imfits():
         self.vectors.insert(self.vectors.columns.get_loc('DEC')+1, 'delDEC', ddec.value)
         self.vectors.insert(self.vectors.columns.get_loc('DEC')+1, 'delRA', dra.value)
 
-    def getmoments(self, moments=[0], vrange=[], threshold=[],
-        outfits=True, outname=None, overwrite=False, i_stokes=0):
+    def getmoments(
+        self,
+        moments: list = [0],
+        vrange: list = [],
+        threshold: list = [],
+        sigma: float | None = None,
+        outfits: bool = True,
+        outname: str = None,
+        overwrite: bool = False,
+        i_stokes: int = 0):
         '''
         Calculate moment maps. For moment 1 and 2, error maps are also calculated
         through the error propagation.
@@ -1162,7 +1168,7 @@ class Imfits():
 
         if len(threshold) == 2:
             index = np.where( (data < threshold[0]) | (data > threshold[1]) )
-            data[index] = 0.
+            data[index] = np.nan
 
 
         # condition
@@ -1171,15 +1177,13 @@ class Imfits():
         print ('nchan: %i'%nchan)
         print ('Velocity range: %.4f--%.4f km/s'%(vaxis[0], vaxis[-1]))
         print ('Calculating...')
-        #print (vaxis)
-
 
         # start
         if delv < 0.:
             delv *= -1
-        mom0 = np.sum(delv*data, axis=0)
-        w2 = np.sum(delv * data * delv * data, axis=0) # Sum_i w_i^2
-        ndata = np.count_nonzero(data, axis=0)
+        mom0 = np.nansum(delv*data, axis=0)
+        w2 = np.nansum(delv * data * delv * data, axis=0)  # Sum_i w_i^2
+        # ndata = np.count_nonzero(~np.isnan(data), axis=0)
 
         if 0 in moments:
             out_moments = [mom0]
@@ -1190,60 +1194,36 @@ class Imfits():
         if any([i in [1,2] for i in moments]):
             vtile = np.tile(vaxis, (nx, ny, 1))
             vtile = np.transpose(vtile, (2, 1, 0))
-            mom1 = np.sum(data * vtile * delv, axis=0)/mom0
+            mom1 = np.nansum(data * vtile * delv, axis=0) / mom0
 
+            if sigma is not None:
+                # calculate error
+                vmean = np.tile(mom1, (nchan, 1, 1))
+                vcount = np.where(~np.isnan(data), vtile, np.nan)
+                sig_v2 = np.nansum((vmean - vcount)**2., axis=0)
 
-            # calculate error
-            vmean = np.tile(mom1, (nchan, 1, 1))
-            vcount = np.where(data > 0., vtile, np.nan)
-            sig_v2 = np.nansum(delv * (vmean - vcount)**2., axis=0)
+                # old one
+                # sig_mom1 = np.sqrt(w2*sig_v2/(ndata - 1.))/mom0
 
-            # Eq. (2.3) of Belloche 2013
-            # approximated solution
-            #sig_mom1_bl = rms*np.sqrt(sig_v2)/mom0 # 1 sigma, standerd deviation
-
-            sig_mom1 = np.sqrt(w2*sig_v2/(ndata - 1.))/mom0 # accurate
-            #print (sig_mom1)
-
-            # taking into account error of weighting
-            #sum_v2     = np.array([[
-            #       np.sum(vaxis[np.where(data[:,j,i] > 0)]*delv*vaxis[np.where(data[:,j,i] > 0)]*delv)
-            #       for i in range(nx)] for j in range(ny)])
-            #term_sigv2 = w2/(mom0*mom0)*(sig_v2/(ndata - 1.))
-            #term_sigw2 = (ndata*mom1*mom1 + sum_v2)*rms*rms/(mom0*mom0)
-            #sig_mom1 = np.sqrt(term_sigv2 + term_sigw2)
-
-            # check
-            #sct = plt.scatter(sig_mom1_bl.ravel(), sig_mom1.ravel(), alpha=0.5,
-            # c=(np.array([[np.nanmax(data[:,j,i])/rms for i in range(nx)] for j in range(ny)])/np.sqrt(ndata)).ravel(),
-            # rasterized=True)
-            #plt.plot(np.linspace(0.,0.2, 32), 0.5*np.linspace(0.,0.2, 32), lw=3., alpha=0.7, color='k', ls='--')
-            #plt.plot(np.linspace(0.,0.2, 32), 2.*np.linspace(0.,0.2, 32), lw=3., alpha=0.7, color='k', ls='--')
-            #plt.plot(np.linspace(0.,0.2, 32), np.linspace(0.,0.2, 32), lw=3., alpha=0.7, color='k')
-            #plt.colorbar(sct, label=r'$\mathrm{SNR} / \sqrt{n_\mathrm{data}}$')
-            #plt.aspect_ratio(1)
-
-            #plt.xlim(0,0.2)
-            #plt.ylim(0,0.2)
-            #plt.xlabel(r'$\sigma_\mathrm{mom1, Belloche13}$')
-            #plt.ylabel(r'$\sigma_\mathrm{mom1, accurate}$')
-            #plt.show()
-
-            #moments_err.append(sig_mom1)
+                # Error propagation
+                # Equivalent to Eq. (2.3) of Belloche (2013)
+                sig_mom1 = sigma * delv * np.sqrt(sig_v2) / np.abs(mom0)  # error propagation
 
             if any([i == 1 for i in moments]):
                 out_moments.append(mom1)
-                out_moments.append(sig_mom1)
+
+                if sigma is not None:
+                    out_moments.append(sig_mom1)
 
 
         if any([i == 2 for i in moments]):
             vtile = np.tile(vaxis, (nx, ny, 1))
             vtile = np.transpose(vtile, (2, 1, 0))
             vmean = np.tile(mom1, (nchan, 1, 1))
-            vcount = np.where(data > 0., vtile, np.nan)
+            vcount = np.where(~np.isnan(data), vtile, np.nan)
             mom2 = np.sqrt(np.nansum(data*delv*(vcount - vmean)**2., axis=0)/mom0)
 
-            sig_mom2_sq = 2./(np.count_nonzero(data, axis=0) - 1.) \
+            sig_mom2_sq = 2./(np.count_nonzero(~np.isnan(data), axis=0) - 1.) \
                 * (mom0 * mom2 * mom2/(mom0 - (w2/mom0)))**2.
             sig_mom2_sq[sig_mom2_sq < 0.] = 0.
             sig_mom2 = np.sqrt(sig_mom2_sq)
@@ -1265,7 +1245,7 @@ class Imfits():
             +' and thier error maps except for moment 0.')
 
         if outfits:
-            hdout = self.header
+            hdout = self.header.copy()
             naxis = self.naxis
 
             if naxis == 3:
@@ -1317,7 +1297,7 @@ class Imfits():
 
         return rms_ch * self.delv * np.sqrt(nv)
 
-    def get_integrated_spectrum(self, 
+    def get_integrated_spectrum(self,
         radius = None, unit = None, vwindows = None,
         saxis = 0):
         '''
@@ -1382,7 +1362,7 @@ class Imfits():
         else:
             return spec
 
-    def get_spectra(self, 
+    def get_spectra(self,
         position,
         interpolation_type = 'linear',
         saxis = 0):
@@ -1445,8 +1425,8 @@ class Imfits():
             spec = spec[:,0]    # drop unecessary axis
         return spec
 
-    def search_for_line_detection(self, 
-        threshold, cond_area = 0.7, 
+    def search_for_line_detection(self,
+        threshold, cond_area = 0.7,
         saxis = 0, radius = None, output_mode = 'minmax'):
         '''
         Search for line-detected channels.
@@ -1456,7 +1436,7 @@ class Imfits():
         threshold : float
             Noise threshold, above which the line is defined as detected.
         cond_area : float
-            Area threshold in unit of mean beam size. 
+            Area threshold in unit of mean beam size.
             If the line emission area detected above the noise threshold is smaller
             than the area threshold, the emission is regarded as noise.
         saxis : int
@@ -1617,9 +1597,9 @@ class Imfits():
         dely = self.delv if self.ifpv else self.dely
         xmin, xmax = xaxis[[0,-1]]
         ymin, ymax = yaxis[[0,-1]]
-        extent = (xmin-0.5 * delx, 
-                xmax+0.5 * delx, 
-                ymin-0.5 * dely, 
+        extent = (xmin-0.5 * delx,
+                xmax+0.5 * delx,
+                ymin-0.5 * dely,
                 ymax+0.5 * dely)
         if (self.ifpv == False) & (unit == 'arcsec'):
             extent = tuple(np.array(list(extent))*3600.) # deg --> arcsec
@@ -1631,16 +1611,16 @@ class Imfits():
         '''
         Calculate FWHM beam size along a 1D cut in a particular position angle.
 
-        This method solves get the FWHM resolution in the 1D cut by solving the 
+        This method solves get the FWHM resolution in the 1D cut by solving the
         following equations.
 
-        An elliptical beam can be expressed as (x/bmaj)**2 + (y/bmin)**2 = 1 
+        An elliptical beam can be expressed as (x/bmaj)**2 + (y/bmin)**2 = 1
         with FWHMs along the beam major (bmaj) and minor (bmin) axes,
         taking the beam major axis to align with x axis.
         A line toward a position angle theta measured from xaxis to yaxis is
         y = x*tan(theta)
 
-        The crossing point of the beam ellipse and line is the resolution 
+        The crossing point of the beam ellipse and line is the resolution
         along a cut in the position angle.
 
         Parameters
@@ -1665,21 +1645,21 @@ class Imfits():
         ----------
         coord : str
             An absolute coordinate in the same coordinate frame as that of the the image.
-            The format of the coordinate is 
+            The format of the coordinate is
             'hh:mm:ss.ss dd:mm:ss.ss' or 'hms dms' if RA-Dec.
         '''
         if frame is not None:
             pass
         else:
             frame = self.frame.lower()
-        cc = SkyCoord(self.cc[0], self.cc[1], frame=self.frame.lower(), 
+        cc = SkyCoord(self.cc[0], self.cc[1], frame=self.frame.lower(),
             unit=(u.deg, u.deg), equinox=self.equinox)
         ci_ra, ci_dec = coord.split(' ')
         if (':' in ci_ra) or ('h' in ci_ra):
             unit=(u.hour, u.deg)
         else:
             unit=(u.deg, u.deg)
-        ci = SkyCoord(ci_ra, ci_dec, frame=frame, 
+        ci = SkyCoord(ci_ra, ci_dec, frame=frame,
             unit=unit, equinox=self.equinox)
 
         # in offset
@@ -1688,7 +1668,7 @@ class Imfits():
         return ra_out, dec_out
 
 
-    def sampling(self, steps: list, 
+    def sampling(self, steps: list,
         units = 'resolution', keep_center = True):
         '''
         Resampling data.
@@ -1699,7 +1679,7 @@ class Imfits():
             Sampling steps. E.g., steps = [2,2,4], data are resampled along x and y axes
             in steps of 2 x units, and along v axis in steps of 4 x units.
             Units are defined by the units parameter; see below.
-            If you want to resample data only along a particular axis, 
+            If you want to resample data only along a particular axis,
             give sampling steps that are finner than those of original data for other axes.
         units : 'resolution', 'pixel', or 'absolute'
             Units of sampling step.
@@ -1889,11 +1869,11 @@ class Imfits():
         return 1
 
 
-    def writeout(self, outname, 
+    def writeout(self, outname,
         comment = None, hdkeys = None, overwrite = False,
         vunit = 'freq'):
         '''
-        Export an image to a fits file. This method has not been 
+        Export an image to a fits file. This method has not been
         tested enough yet. Please use it with causion.
 
         Parameters
